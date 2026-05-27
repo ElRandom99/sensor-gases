@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Smart Air | Calidad del aire vía Telegram con ESP32</title>
+    <!-- Google Fonts + Font Awesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f0f7fc;
+            color: #1e2f3e;
+            line-height: 1.5;
+            scroll-behavior: smooth;
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.02), 0 2px 6px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            backdrop-filter: blur(2px);
+            background: rgba(255,255,255,0.92);
+        }
+
+        .nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo i {
+            font-size: 32px;
+            color: #2c7da0;
+        }
+
+        .logo h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1f6e8c, #2c7da0);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 28px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            font-weight: 500;
+            color: #2c3e50;
+            transition: 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: #2c7da0;
+        }
+
+        .btn-outline {
+            border: 1.5px solid #2c7da0;
+            padding: 8px 20px;
+            border-radius: 40px;
+            background: transparent;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .btn-outline:hover {
+            background: #2c7da0;
+            color: white !important;
+        }
+
+        /* Hero */
+        .hero {
+            padding: 60px 0 40px;
+            text-align: center;
+        }
+
+        .hero h2 {
+            font-size: 2.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #1e3c4a, #2c7da0);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 20px;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            max-width: 700px;
+            margin: 0 auto 24px;
+            color: #2c3e50;
+        }
+
+        .badge-telegram {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: #e8f0fe;
+            padding: 8px 24px;
+            border-radius: 60px;
+            color: #1e6f8c;
+            font-weight: 500;
+        }
+
+        /* Sección principal demo */
+        .demo-section {
+            margin: 40px 0 60px;
+        }
+
+        .demo-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 32px;
+            background: white;
+            border-radius: 36px;
+            box-shadow: 0 25px 45px -12px rgba(0,0,0,0.15);
+            overflow: hidden;
+            padding: 28px;
+        }
+
+        /* Widget calidad */
+        .air-card {
+            background: linear-gradient(145deg, #ffffff, #f6fafe);
+            border-radius: 28px;
+            padding: 24px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            border: 1px solid rgba(44,125,160,0.2);
+        }
+
+        .aqi-indicator {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .aqi-circle {
+            width: 130px;
+            height: 130px;
+            margin: 0 auto 16px;
+            background: #eef2f5;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.02), 0 6px 12px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+        }
+
+        .aqi-value {
+            font-size: 3rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .aqi-label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-top: 6px;
+        }
+
+        .param-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .param {
+            background: #f8fafd;
+            padding: 12px;
+            border-radius: 20px;
+            text-align: center;
+        }
+
+        .param i {
+            font-size: 20px;
+            color: #2c7da0;
+            margin-right: 8px;
+        }
+
+        .param span {
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+
+        .badge-quality {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            margin-top: 20px;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 24px 0 10px;
+        }
+
+        .btn-primary {
+            background: #2c7da0;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 40px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary:hover {
+            background: #1f5e7a;
+            transform: translateY(-2px);
+        }
+
+        .btn-warning {
+            background: #e6a017;
+        }
+
+        .btn-warning:hover {
+            background: #c47d0a;
+        }
+
+        /* Chat simulado (Telegram) */
+        .chat-container {
+            background: #ffffff;
+            border-radius: 28px;
+            border: 1px solid #e2edf2;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            padding: 16px 20px;
+            background: #f7fbfe;
+            border-bottom: 1px solid #e2edf2;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chat-header i {
+            font-size: 28px;
+            color: #2c7da0;
+        }
+
+        .chat-messages {
+            flex: 1;
+            height: 380px;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: #fefefe;
+        }
+
+        .message {
+            display: flex;
+            flex-direction: column;
+            max-width: 85%;
+        }
+
+        .bot-message {
+            align-self: flex-start;
+        }
+
+        .user-message {
+            align-self: flex-end;
+        }
+
+        .bubble {
+            padding: 10px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+
+        .bot-message .bubble {
+            background: #e9f3f8;
+            border-bottom-left-radius: 4px;
+            color: #1e2f3e;
+        }
+
+        .user-message .bubble {
+            background: #2c7da0;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .msg-time {
+            font-size: 0.7rem;
+            color: #8aa0ae;
+            margin-top: 4px;
+            margin-left: 8px;
+        }
+
+        .chat-input-area {
+            display: flex;
+            padding: 12px 16px;
+            background: white;
+            border-top: 1px solid #e2edf2;
+            gap: 10px;
+        }
+
+        .chat-input-area input {
+            flex: 1;
+            border: 1px solid #cbdde6;
+            border-radius: 40px;
+            padding: 12px 18px;
+            font-family: inherit;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .chat-input-area input:focus {
+            border-color: #2c7da0;
+            box-shadow: 0 0 0 2px rgba(44,125,160,0.2);
+        }
+
+        .chat-input-area button {
+            background: #2c7da0;
+            border: none;
+            border-radius: 40px;
+            width: 44px;
+            cursor: pointer;
+            color: white;
+            font-size: 1.2rem;
+            transition: 0.2s;
+        }
+
+        /* features */
+        .features {
+            margin: 70px 0;
+            text-align: center;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        .feature-card {
+            background: white;
+            padding: 28px 20px;
+            border-radius: 32px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.03);
+            transition: all 0.2s;
+            border: 1px solid #e9f0f5;
+            text-align: left;
+        }
+
+        .feature-card i {
+            font-size: 40px;
+            color: #2c7da0;
+            margin-bottom: 16px;
+        }
+
+        .code-snippet {
+            background: #1e2f3e;
+            color: #c9e6f2;
+            padding: 12px;
+            border-radius: 16px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            margin-top: 12px;
+            overflow-x: auto;
+        }
+
+        .footer {
+            background: #0b2b36;
+            color: #cbdbe2;
+            padding: 36px 0;
+            margin-top: 40px;
+            text-align: center;
+            border-radius: 40px 40px 0 0;
+        }
+
+        @media (max-width: 800px) {
+            .demo-grid {
+                grid-template-columns: 1fr;
+                padding: 20px;
+            }
+            .hero h2 {
+                font-size: 2rem;
+            }
+            .container {
+                padding: 0 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header class="header">
+    <div class="container">
+        <div class="nav">
+            <div class="logo">
+                <i class="fas fa-wind"></i>
+                <h1>Smart Air</h1>
+            </div>
+            <div class="nav-links">
+                <a href="#demo">Demo</a>
+                <a href="#como-funciona">Cómo funciona</a>
+                <a href="#" class="btn-outline" id="fakeTelegramLink"><i class="fab fa-telegram"></i> @smartAirMHN</a>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main>
+    <div class="container">
+        <div class="hero">
+            <h2>Respira inteligente,<br> recibe alertas en Telegram</h2>
+            <p><strong>Smart Air</strong> usa un <strong>ESP32</strong> con sensores de calidad del aire que envía los datos vía WiFi al bot <strong>@smartAirMHN</strong> (creado con BotFather). Los mensajes llegan en tiempo real a tu chat de Telegram.</p>
+            <div class="badge-telegram">
+                <i class="fab fa-telegram-plane"></i> <span>✅ Bot activo · Integración con ESP32 · Datos en tiempo real</span>
+            </div>
+        </div>
+
+        <!-- Sección demo interactiva -->
+        <div id="demo" class="demo-section">
+            <div class="demo-grid">
+                <!-- Panel de calidad actual y controles -->
+                <div class="air-card">
+                    <h3 style="display: flex; gap: 8px; align-items: center; margin-bottom: 16px;"><i class="fas fa-microchip"></i> Última medición (ESP32)</h3>
+                    <div class="aqi-indicator">
+                        <div class="aqi-circle" id="aqiCircle">
+                            <div class="aqi-value" id="aqiValue">--</div>
+                            <div class="aqi-label" id="aqiLabel">Calidad</div>
+                        </div>
+                        <div class="badge-quality" id="qualityBadge">Cargando...</div>
+                    </div>
+                    <div class="param-grid">
+                        <div class="param"><i class="fas fa-smog"></i> PM2.5 <br> <span id="pm25Val">--</span> µg/m³</div>
+                        <div class="param"><i class="fas fa-dust"></i> PM10 <br> <span id="pm10Val">--</span> µg/m³</div>
+                        <div class="param"><i class="fas fa-leaf"></i> CO₂ <br> <span id="co2Val">--</span> ppm</div>
+                        <div class="param"><i class="fas fa-thermometer-half"></i> Temp <br> <span id="tempVal">--</span> °C</div>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn-primary" id="simulateMedirBtn"><i class="fas fa-sync-alt"></i> Nueva lectura (simular ESP32)</button>
+                        <button class="btn-primary btn-warning" id="simulateAlertaBtn"><i class="fas fa-exclamation-triangle"></i> Simular alerta extrema</button>
+                    </div>
+                    <p style="font-size: 0.75rem; margin-top: 16px; color:#5f7f8f;"><i class="fab fa-telegram"></i> Los mensajes llegan al chat como si los enviara el bot @smartAirMHN desde el ESP32.</p>
+                </div>
+
+                <!-- Chat interactivo estilo Telegram con bot smartAirMHN -->
+                <div class="chat-container">
+                    <div class="chat-header">
+                        <i class="fab fa-telegram"></i>
+                        <div><strong>smartAirMHN Bot</strong> <span style="font-size: 12px; color:#2c7da0;">● Conectado vía ESP32</span></div>
+                    </div>
+                    <div class="chat-messages" id="chatMessages">
+                        <!-- Mensajes dinámicos -->
+                    </div>
+                    <div class="chat-input-area">
+                        <input type="text" id="chatInput" placeholder="Escribe un comando: /calidad, /medir, /historial, /ayuda" autocomplete="off">
+                        <button id="sendMsgBtn"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                    <div style="padding: 8px 16px; font-size: 12px; background: #fafeff; border-top: 1px solid #e2edf2;">
+                        💡 Comandos compatibles con el bot real: <strong>/calidad</strong> · <strong>/medir</strong> · <strong>/historial</strong> · <strong>/ayuda</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sección explicativa con ESP32 y BotFather -->
+        <div id="como-funciona" class="features">
+            <h3 style="font-size: 2rem; font-weight: 700;">Arquitectura del proyecto</h3>
+            <div class="features-grid">
+                <div class="feature-card"><i class="fab fa-telegram"></i><h4>1. Bot de Telegram</h4><p>Creamos el bot <strong>@smartAirMHN</strong> usando <strong>BotFather</strong>. Obtuvimos un token para enviar y recibir mensajes desde cualquier dispositivo.</p></div>
+                <div class="feature-card"><i class="fas fa-microchip"></i><h4>2. ESP32 + Sensores</h4><p>El ESP32 se conecta a WiFi y lee sensores de calidad del aire (PMS5003, BME280, MQ135). Mide PM2.5, PM10, CO₂ y temperatura.</p><div class="code-snippet">// Ejemplo de envío a Telegram<br>String url = "https://api.telegram.org/bot<TOKEN>/sendMessage?chat_id=ID&text=Datos";</div></div>
+                <div class="feature-card"><i class="fas fa-wifi"></i><h4>3. Envío automático</h4><p>Cada 5 minutos (o cuando se superan umbrales) el ESP32 hace una petición HTTP POST/GET a la API de Telegram y envía los datos al chat del usuario.</p></div>
+                <div class="feature-card"><i class="fas fa-mobile-alt"></i><h4>4. Interacción en tiempo real</h4><p>Desde Telegram puedes consultar la última medición con <strong>/calidad</strong>, activar lectura manual con <strong>/medir</strong> o ver historial. El ESP32 responde automáticamente.</p></div>
+            </div>
+            <div style="background: #eef2fa; border-radius: 28px; padding: 24px; margin-top: 40px; text-align: left;">
+                <h4><i class="fab fa-telegram"></i> ¿Cómo replicarlo?</h4>
+                <ol style="margin-left: 20px; line-height: 1.6;">
+                    <li>Habla con <strong>@BotFather</strong> en Telegram, crea un bot y nómbralo <code>smartAirMHN_bot</code> (usuario @smartAirMHN).</li>
+                    <li>Copia el token HTTP API.</li>
+                    <li>Programa tu ESP32 con el sketch que lee sensores y envía mensajes usando el token y tu chat ID.</li>
+                    <li>Conéctalo a WiFi y empieza a recibir notificaciones de calidad del aire.</li>
+                </ol>
+                <div class="code-snippet" style="background:#0b2b36; margin-top: 16px;">
+                    // Código ESP32 (simplificado)<br>
+                    #include <WiFi.h><br>
+                    const char* ssid = "TU_WIFI";<br>
+                    const char* pass = "CONTRASEÑA";<br>
+                    String token = "TU_TOKEN_DE_BOTFATHER";<br>
+                    String chat_id = "TU_CHAT_ID";<br>
+                    // ...<br>
+                    void enviarTelegram(String mensaje) {<br>
+                      String url = "https://api.telegram.org/bot" + token + "/sendMessage?chat_id=" + chat_id + "&text=" + mensaje;<br>
+                      // HTTP GET request<br>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer class="footer">
+    <div class="container">
+        <p><i class="fab fa-telegram"></i> Smart Air — Bot @smartAirMHN + ESP32 · Código abierto · Monitoreo ciudadano</p>
+        <p style="margin-top: 12px; font-size: 0.8rem;">Demo interactiva que simula el comportamiento real del bot. Los mensajes imitan la comunicación ESP32 → Telegram.</p>
+    </div>
+</footer>
+
+<script>
+    // ---------- SIMULACIÓN DE DATOS ----------
+    let historialMediciones = [];
+    let currentAirData = {
+        pm25: 28,
+        pm10: 45,
+        co2: 410,
+        temp: 22,
+        aqi: 42,
+        level: "Bueno",
+        color: "#2ecc71"
+    };
+
+    // Calcular AQI en base a PM2.5
+    function computeAQI(pm25) {
+        if (pm25 <= 12) return { value: Math.round(pm25 * 2.5), level: "Bueno", color: "#2ecc71" };
+        if (pm25 <= 35.4) return { value: Math.round(50 + (pm25 - 12.1) * (100-51)/(35.4-12.1)), level: "Moderado", color: "#f39c12" };
+        if (pm25 <= 55.4) return { value: Math.round(101 + (pm25 - 35.5) * (150-101)/(55.4-35.5)), level: "Dañino sensible", color: "#e67e22" };
+        if (pm25 <= 150.4) return { value: Math.round(151 + (pm25 - 55.5) * (200-151)/(150.4-55.5)), level: "Insalubre", color: "#e74c3c" };
+        return { value: Math.round(201 + (pm25 - 150.5) * (300-201)/(250-150.5)), level: "Muy insalubre", color: "#8e44ad" };
+    }
+
+    function updateUIFromData(data) {
+        document.getElementById('pm25Val').innerText = data.pm25;
+        document.getElementById('pm10Val').innerText = data.pm10;
+        document.getElementById('co2Val').innerText = data.co2;
+        document.getElementById('tempVal').innerText = data.temp;
+        document.getElementById('aqiValue').innerText = data.aqi;
+        document.getElementById('aqiLabel').innerText = data.level;
+        const badge = document.getElementById('qualityBadge');
+        badge.innerText = `Calidad: ${data.level}`;
+        badge.style.backgroundColor = data.color + '20';
+        badge.style.color = data.color;
+        badge.style.borderLeft = `4px solid ${data.color}`;
+        const circleDiv = document.getElementById('aqiCircle');
+        circleDiv.style.background = `radial-gradient(circle at 30% 20%, white, ${data.color}10)`;
+        circleDiv.style.border = `2px solid ${data.color}30`;
+    }
+
+    function addToHistory(data) {
+        const snapshot = { ...data, timestamp: new Date().toLocaleTimeString() };
+        historialMediciones.unshift(snapshot);
+        if (historialMediciones.length > 10) historialMediciones.pop();
+    }
+
+    function generateRandomData(isExtreme = false) {
+        let pm25, pm10, co2, temp;
+        if (isExtreme) {
+            pm25 = Math.floor(Math.random() * (180 - 90 + 1) + 90);
+            pm10 = pm25 * 1.3 + Math.floor(Math.random() * 30);
+            co2 = Math.floor(Math.random() * (1800 - 1000) + 1000);
+            temp = 24 + Math.random() * 6;
+        } else {
+            pm25 = Math.floor(Math.random() * 70);
+            pm10 = Math.floor(pm25 * 1.2 + Math.random() * 20);
+            co2 = Math.floor(Math.random() * (600 - 380) + 380);
+            temp = 18 + Math.random() * 12;
+        }
+        pm10 = Math.min(350, Math.max(10, Math.floor(pm10)));
+        co2 = Math.min(2000, Math.max(380, Math.floor(co2)));
+        const aqiObj = computeAQI(pm25);
+        return {
+            pm25: pm25,
+            pm10: pm10,
+            co2: co2,
+            temp: Math.round(temp * 10) / 10,
+            aqi: aqiObj.value,
+            level: aqiObj.level,
+            color: aqiObj.color
+        };
+    }
+
+    function setNewAirData(newData) {
+        currentAirData = { ...newData };
+        updateUIFromData(currentAirData);
+        addToHistory(currentAirData);
+    }
+
+    function initData() {
+        updateUIFromData(currentAirData);
+        addToHistory(currentAirData);
+    }
+
+    // ---------- CHAT SIMULADO (BOT @smartAirMHN) ----------
+    const chatContainer = document.getElementById('chatMessages');
+    
+    function addMessageToChat(sender, text, isUser = false) {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.innerHTML = text.replace(/\n/g, '<br>');
+        const timeSpan = document.createElement('div');
+        timeSpan.className = 'msg-time';
+        const now = new Date();
+        timeSpan.innerText = now.toLocaleTimeString([], { hour: '2-digit', minute:'2-digit' });
+        msgDiv.appendChild(bubble);
+        msgDiv.appendChild(timeSpan);
+        chatContainer.appendChild(msgDiv);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function sendBotWelcome() {
+        addMessageToChat('bot', '🤖 *smartAirMHN Bot activo* (conectado vía ESP32)\n\n¡Hola! Soy el bot del proyecto Smart Air. El ESP32 con sensores de calidad mide el aire cada cierto tiempo y te envía reportes automáticos.\n\nComandos disponibles:\n/calidad → Última medición\n/medir → Solicitar nueva lectura al ESP32\n/historial → Ver últimas lecturas\n/ayuda → Esta ayuda', false);
+        setTimeout(() => {
+            sendQualityReport(currentAirData);
+        }, 600);
+    }
+
+    function sendQualityReport(data) {
+        let emoji = "🟢";
+        if (data.level === "Moderado") emoji = "🟡";
+        else if (data.level === "Dañino sensible") emoji = "🟠";
+        else if (data.level === "Insalubre" || data.level === "Muy insalubre") emoji = "🔴";
+        const msg = `${emoji} *Calidad del aire actual* (desde ESP32)\n📊 AQI: ${data.aqi} (${data.level})\n🌫️ PM2.5: ${data.pm25} µg/m³\n🍃 PM10: ${data.pm10} µg/m³\n🫧 CO₂: ${data.co2} ppm\n🌡️ Temp: ${data.temp}°C\n\n${data.level === "Bueno" ? "👍 Aire saludable" : data.level === "Moderado" ? "⚠️ Grupos sensibles reduzcan exposición" : "😷 ¡Usa mascarilla si sales!"}`;
+        addMessageToChat('bot', msg, false);
+    }
+
+    function sendHistorial() {
+        if (historialMediciones.length === 0) {
+            addMessageToChat('bot', "📭 No hay mediciones guardadas. Usa /medir para obtener datos del ESP32.", false);
+            return;
+        }
+        let historyText = "📜 *Últimas mediciones (ESP32):*\n";
+        historialMediciones.slice(0, 5).forEach((med, idx) => {
+            historyText += `${idx+1}. ${med.timestamp} → AQI: ${med.aqi} (${med.level}) | PM2.5: ${med.pm25} µg/m³\n`;
+        });
+        addMessageToChat('bot', historyText, false);
+    }
+
+    function sendAyuda() {
+        const ayuda = "🤖 *Comandos compatibles con smartAirMHN:*\n\n/calidad → Última medición del ESP32\n/medir → El ESP32 toma una nueva lectura y la envía\n/historial → Últimas 5 lecturas almacenadas\n/ayuda → Muestra esta ayuda\n\n📡 El ESP32 envía datos automáticamente cada 5 minutos o si se detectan niveles peligrosos.";
+        addMessageToChat('bot', ayuda, false);
+    }
+
+    function performNewMeasurement(isAlertForced = false) {
+        let newData = generateRandomData(isAlertForced);
+        setNewAirData(newData);
+        let alertEmoji = isAlertForced ? "⚠️ *ALERTA EXTREMA DESDE ESP32* ⚠️\n" : "📡 *Nueva medición enviada por ESP32*\n";
+        let extraMsg = "";
+        if (isAlertForced || newData.level === "Insalubre" || newData.level === "Muy insalubre") {
+            extraMsg = "\n🚨 ¡Calidad del aire peligrosa! Evita actividades al aire libre.";
+        } else if (newData.level === "Dañino sensible") {
+            extraMsg = "\n⚠️ Grupos sensibles deben reducir exposición prolongada.";
+        } else if (newData.level === "Moderado") {
+            extraMsg = "\n✔️ Calidad aceptable.";
+        } else {
+            extraMsg = "\n✅ Ambiente saludable.";
+        }
+        const reportMsg = `${alertEmoji}🌍 *Sensor Smart Air*\nAQI: ${newData.aqi} (${newData.level})\nPM2.5: ${newData.pm25} | PM10: ${newData.pm10} | CO₂: ${newData.co2}\n${extraMsg}`;
+        addMessageToChat('bot', reportMsg, false);
+        return newData;
+    }
+
+    function processUserCommand(cmdRaw) {
+        let cmd = cmdRaw.trim().toLowerCase();
+        if (cmd === '/calidad') {
+            sendQualityReport(currentAirData);
+        } 
+        else if (cmd === '/medir') {
+            performNewMeasurement(false);
+        }
+        else if (cmd === '/historial') {
+            sendHistorial();
+        }
+        else if (cmd === '/ayuda') {
+            sendAyuda();
+        }
+        else if (cmd === '/start') {
+            addMessageToChat('bot', '✨ Smart Air activo. Puedes controlar el ESP32 con comandos.', false);
+        }
+        else {
+            addMessageToChat('bot', `❌ Comando "${cmdRaw}" no reconocido. Usa /calidad, /medir, /historial o /ayuda.`, false);
+        }
+    }
+
+    function sendUserMessage(text) {
+        if (!text.trim()) return;
+        addMessageToChat('user', text, true);
+        processUserCommand(text);
+    }
+
+    // --- EVENTOS BOTONES ---
+    document.getElementById('simulateMedirBtn').addEventListener('click', () => {
+        performNewMeasurement(false);
+    });
+    document.getElementById('simulateAlertaBtn').addEventListener('click', () => {
+        performNewMeasurement(true);
+    });
+    document.getElementById('sendMsgBtn').addEventListener('click', () => {
+        const input = document.getElementById('chatInput');
+        if (input.value.trim() !== "") {
+            sendUserMessage(input.value.trim());
+            input.value = "";
+        }
+    });
+    document.getElementById('chatInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            const input = document.getElementById('chatInput');
+            if (input.value.trim() !== "") {
+                sendUserMessage(input.value.trim());
+                input.value = "";
+            }
+        }
+    });
+    document.getElementById('fakeTelegramLink').addEventListener('click', (e) => {
+        e.preventDefault();
+        addMessageToChat('bot', "🔗 Enlace al bot real: [@smartAirMHN](https://t.me/smartAirMHN) (simulado). En un despliegue real, el ESP32 enviaría los datos a este bot usando el token de BotFather.", false);
+    });
+
+    // Inicializar
+    initData();
+    sendBotWelcome();
+</script>
+</body>
+</html>
